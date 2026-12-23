@@ -7,11 +7,10 @@ import com.chatconnect.repository.UserRepo;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-
+import org.springframework.stereotype.Service;
 import java.nio.file.AccessDeniedException;
-import java.util.Collections;
-import java.util.Optional;
 
+@Service
 public class MessageService {
     UserRepo userrepo;
     MessageRepo messageRepo;

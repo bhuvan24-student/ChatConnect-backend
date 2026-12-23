@@ -1,14 +1,13 @@
 package com.chatconnect.Users;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.ManyToOne;
+import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
 
 @Entity
 public class Messages {
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     @ManyToOne
     private User sender;
@@ -22,6 +21,10 @@ public class Messages {
         this.timestamp = timestamp;
         this.sender = sender;
         this.receiver = receiver;
+    }
+    @PrePersist
+    public void prePersist() {
+        this.timestamp = LocalDateTime.now();
     }
 
     public Long getId() {
