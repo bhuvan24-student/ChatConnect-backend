@@ -18,21 +18,23 @@ public class MessageService {
         userrepo=userrep;
         messageRepo=messageRep;
     }
-    public Messages sendmessage(Long receiverid,String content) throws AccessDeniedException {
-        User reciver=userrepo.findById(receiverid).orElseThrow();
-        Authentication authentication= SecurityContextHolder.getContext().getAuthentication();
-        if(authentication==null||!authentication.isAuthenticated()||authentication instanceof AnonymousAuthenticationToken){
-            throw new AccessDeniedException("User is not authenticated");
+    public Messages sendmessage(Long receiverid,String content,String email) throws AccessDeniedException {
+            if (email == null || email.isBlank()) {
+                throw new AccessDeniedException("User is not authenticated");
+            }
+            if (receiverid == null || receiverid <= 0) {
+                throw new IllegalArgumentException("Invalid receiver ID");
+            }
+            if (content == null || content.isBlank() || content.length() > 255) {
+                throw new IllegalArgumentException("Invalid message content");
+            }
+            User sender = userrepo.findByEmail(email).orElseThrow();
+            User receiver = userrepo.findById(receiverid).orElseThrow();
+            Messages messages = new Messages();
+            messages.setContent(content);
+            messages.setReceiver(receiver);
+            messages.setSender(sender);
+            return messageRepo.save(messages);
         }
-        String email=authentication.getName();
-        User sender=userrepo.findByEmail(email).orElseThrow();
-        if(content==null||content.isBlank()||content.length()>255){
-            throw new IllegalArgumentException();
-        }
-        Messages messages=new Messages();
-        messages.setContent(content);
-        messages.setReceiver(reciver);
-        messages.setSender(sender);
-        return messageRepo.save(messages);
     }
 }

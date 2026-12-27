@@ -2,7 +2,6 @@ package com.chatconnect.Security.Stomp;
 
 import com.chatconnect.Security.CustomUserDetailsService;
 import com.chatconnect.Security.Jwt.JwtService;
-import com.chatconnect.Users.User;
 import org.jspecify.annotations.Nullable;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
@@ -10,10 +9,15 @@ import org.springframework.messaging.simp.stomp.StompCommand;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.ChannelInterceptor;
 import org.springframework.messaging.support.MessageHeaderAccessor;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
+
+
 
 @Component
 public class StompAuthInterceptor implements ChannelInterceptor {
@@ -26,6 +30,9 @@ public class StompAuthInterceptor implements ChannelInterceptor {
     @Override
     public @Nullable Message<?> preSend(Message<?> message, MessageChannel channel) {
         StompHeaderAccessor accessor = MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
+        if (accessor == null) {
+            throw new AccessDeniedException("Invalid STOMP message");
+        }
         if (accessor != null && accessor.getCommand() == StompCommand.CONNECT) {
             String authHeader= accessor.getFirstNativeHeader("Authorization");
             if(authHeader==null||!authHeader.startsWith("Bearer ")){
@@ -41,6 +48,24 @@ public class StompAuthInterceptor implements ChannelInterceptor {
             UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                     user, null, user.getAuthorities());
             accessor.setUser(authentication);
+        }
+        else if (accessor != null && accessor.getCommand() == StompCommand.SEND) {
+            if (!(accessor.getUser() instanceof Authentication authentication) || !authentication.isAuthenticated()
+                    || authentication instanceof AnonymousAuthenticationToken) {
+                throw new AccessDeniedException("User is not authenticated");
+            }
+            if (!"/app/chat".equals(accessor.getDestination())) {
+                throw new AccessDeniedException("Invalid destination");
+            }
+        }
+        else if (accessor != null && accessor.getCommand() == StompCommand.SUBSCRIBE) {
+            if (!(accessor.getUser() instanceof Authentication authentication) || !authentication.isAuthenticated()
+                    || authentication instanceof AnonymousAuthenticationToken) {
+                throw new AccessDeniedException("User is not authenticated");
+            }
+            if (!"/user/queue/messages".equals(accessor.getDestination())) {
+                throw new AccessDeniedException("Invalid subscription destination");
+            }
         }
         return message;
     }
