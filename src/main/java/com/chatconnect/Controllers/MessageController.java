@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import java.nio.file.AccessDeniedException;
+import java.security.Principal;
 
 @RestController
 @RequestMapping("/message")
@@ -28,10 +29,14 @@ public class MessageController {
 
     //To send a message
     @PostMapping("/sendmessage")
-    public ResponseEntity<MessageResponseDTO> sendmessage(@RequestBody MessageRequestDTO sender) throws AccessDeniedException {
+    public ResponseEntity<MessageResponseDTO> sendmessage(@RequestBody MessageRequestDTO sender, Principal principal) throws AccessDeniedException {
            Long reciver=sender.getReceiverid();
            String content= sender.getContent();
-           Messages sentmessage =messageService.sendmessage(reciver,content);
+           if(principal==null){
+               throw new AccessDeniedException("User is not authenticated");
+           }
+           String email= principal.getName();
+           Messages sentmessage =messageService.sendmessage(reciver,content,email);
            Long id =sentmessage.getId();
            User senderinfo =sentmessage.getSender();
            Long senderid=senderinfo.getId();

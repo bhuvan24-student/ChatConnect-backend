@@ -5,6 +5,7 @@ import com.chatconnect.Security.Jwt.JwtService;
 import org.jspecify.annotations.Nullable;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
+import org.springframework.messaging.simp.SimpMessageType;
 import org.springframework.messaging.simp.stomp.StompCommand;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.ChannelInterceptor;
@@ -33,7 +34,7 @@ public class StompAuthInterceptor implements ChannelInterceptor {
         if (accessor == null) {
             throw new AccessDeniedException("Invalid STOMP message");
         }
-        if (accessor != null && accessor.getCommand() == StompCommand.CONNECT) {
+        if (accessor.getCommand() == StompCommand.CONNECT || accessor.getCommand() == StompCommand.STOMP) {
             String authHeader= accessor.getFirstNativeHeader("Authorization");
             if(authHeader==null||!authHeader.startsWith("Bearer ")){
                 throw new BadCredentialsException("Missing or invalid");
@@ -66,6 +67,21 @@ public class StompAuthInterceptor implements ChannelInterceptor {
             if (!"/user/queue/messages".equals(accessor.getDestination())) {
                 throw new AccessDeniedException("Invalid subscription destination");
             }
+        }
+        else if (accessor != null && accessor.getCommand() == StompCommand.UNSUBSCRIBE) {
+            if (!(accessor.getUser() instanceof Authentication authentication) || !authentication.isAuthenticated()
+                    || authentication instanceof AnonymousAuthenticationToken) {
+                throw new AccessDeniedException("User is not authenticated");
+            }
+        }
+        else if (accessor.getCommand() == StompCommand.DISCONNECT) {
+            return message;
+        }
+        else if (accessor.getMessageType() == SimpMessageType.HEARTBEAT) {
+            return message;
+        }
+        else {
+            throw new AccessDeniedException("Unsupported STOMP command");
         }
         return message;
     }
